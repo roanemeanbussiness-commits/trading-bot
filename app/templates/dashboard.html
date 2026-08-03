@@ -5,77 +5,459 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ settings.app_name }}</title>
   <style>
-    :root { color-scheme: light; --ink:#162026; --muted:#5b6770; --line:#d9e0e5; --bg:#f5f7f8; --panel:#fff; --green:#087f5b; --red:#c92a2a; --blue:#1864ab; }
+    :root {
+      color-scheme: dark;
+      --bg: #07110f;
+      --panel: #0d1916;
+      --panel-2: #101f1b;
+      --ink: #effff9;
+      --muted: #8da69d;
+      --line: rgba(153, 255, 214, 0.14);
+      --sol-a: #14f195;
+      --sol-b: #9945ff;
+      --sol-c: #00c2ff;
+      --warn: #ffd166;
+      --danger: #ff4d6d;
+      --shadow: rgba(0, 0, 0, 0.34);
+    }
+
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: Inter, ui-sans-serif, system-ui, Segoe UI, Arial, sans-serif; background: var(--bg); color: var(--ink); }
-    header { display:flex; align-items:center; justify-content:space-between; padding:18px 24px; border-bottom:1px solid var(--line); background:var(--panel); }
-    h1 { margin:0; font-size:20px; letter-spacing:0; }
-    main { max-width:1100px; margin:0 auto; padding:24px; }
-    .toolbar { display:flex; gap:10px; flex-wrap:wrap; }
-    button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:9px 12px; cursor:pointer; font-weight:650; }
-    button.primary { background:var(--blue); color:white; border-color:var(--blue); }
-    button.danger { background:var(--red); color:white; border-color:var(--red); }
-    .grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; }
-    .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; min-height:96px; }
-    .label { color:var(--muted); font-size:12px; text-transform:uppercase; font-weight:750; }
-    .value { margin-top:8px; font-size:24px; font-weight:760; overflow-wrap:anywhere; }
-    .wide { margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
-    table { width:100%; border-collapse:collapse; font-size:14px; }
-    th, td { padding:12px; border-bottom:1px solid var(--line); text-align:left; }
-    th { color:var(--muted); font-size:12px; text-transform:uppercase; }
-    .status { color:var(--blue); }
-    .buy { color:var(--green); font-weight:700; }
-    .sell { color:var(--red); font-weight:700; }
-    @media (max-width: 800px) { header { align-items:flex-start; flex-direction:column; gap:12px; } .grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
-    @media (max-width: 520px) { main { padding:14px; } .grid { grid-template-columns:1fr; } th:nth-child(5), td:nth-child(5) { display:none; } }
+    html { min-height: 100%; background: var(--bg); }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, Segoe UI, Arial, sans-serif;
+      letter-spacing: 0;
+      color: var(--ink);
+      background:
+        linear-gradient(115deg, rgba(20, 241, 149, 0.10), transparent 38%),
+        linear-gradient(245deg, rgba(153, 69, 255, 0.18), transparent 42%),
+        #07110f;
+    }
+
+    body::before {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      content: "";
+      background-image:
+        linear-gradient(rgba(153, 255, 214, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(153, 255, 214, 0.05) 1px, transparent 1px);
+      background-size: 42px 42px;
+      mask-image: linear-gradient(to bottom, black, transparent 88%);
+    }
+
+    button, input { font: inherit; }
+    button {
+      display: inline-grid;
+      place-items: center;
+      min-width: 44px;
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.05);
+      cursor: pointer;
+      transition: transform 160ms ease, border-color 160ms ease, background 160ms ease;
+    }
+    button:hover { transform: translateY(-1px); border-color: rgba(20, 241, 149, 0.55); background: rgba(20, 241, 149, 0.08); }
+    button.primary { color: #05120e; border: 0; background: linear-gradient(90deg, var(--sol-a), var(--sol-c)); font-weight: 800; }
+    button.danger { border-color: rgba(255, 77, 109, 0.55); background: rgba(255, 77, 109, 0.14); color: #ffdce4; }
+
+    .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    aside {
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      padding: 22px 18px;
+      border-right: 1px solid var(--line);
+      background: rgba(6, 14, 12, 0.86);
+      backdrop-filter: blur(16px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+    .mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, var(--sol-a), var(--sol-b));
+      box-shadow: 0 16px 44px rgba(20, 241, 149, 0.22);
+    }
+    .brand strong { display: block; font-size: 16px; }
+    .brand span, .nav span, .subtle { color: var(--muted); font-size: 12px; }
+    .nav { display: grid; gap: 8px; margin-top: 18px; }
+    .nav a {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      color: var(--muted);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .nav a.active { color: var(--ink); border-color: var(--line); background: rgba(255,255,255,0.05); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sol-a); box-shadow: 0 0 18px var(--sol-a); }
+    .risk-box { margin-top: 26px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+    .risk-box h2 { margin: 0 0 10px; font-size: 13px; }
+    .risk-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,0.06); color: var(--muted); font-size: 12px; }
+    .risk-row strong { color: var(--ink); }
+
+    main { min-width: 0; padding: 22px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 24px; line-height: 1.2; }
+    .pair-pill { display: inline-flex; align-items: center; gap: 9px; margin-top: 7px; color: var(--muted); font-size: 13px; }
+    .toolbar { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.055), rgba(255,255,255,0.025));
+      box-shadow: 0 18px 44px var(--shadow);
+      overflow: hidden;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .panel-head h2 { margin: 0; font-size: 14px; }
+    .badge { padding: 5px 9px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: 12px; font-weight: 800; text-transform: uppercase; }
+    .badge.running { color: #07110f; border-color: transparent; background: var(--sol-a); }
+    .badge.paused { color: #1a1200; border-color: transparent; background: var(--warn); }
+    .badge.stopped { color: #fff; border-color: transparent; background: var(--danger); }
+    .chart-wrap { height: 320px; padding: 12px; }
+    canvas { width: 100%; height: 100%; display: block; }
+
+    .metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+    .metric { min-height: 112px; padding: 15px; border: 1px solid var(--line); border-radius: 8px; background: rgba(13, 25, 22, 0.92); }
+    .label { color: var(--muted); font-size: 11px; text-transform: uppercase; font-weight: 850; }
+    .value { margin-top: 10px; font-size: 24px; font-weight: 850; overflow-wrap: anywhere; }
+    .delta { margin-top: 8px; color: var(--muted); font-size: 12px; }
+    .good { color: var(--sol-a); }
+    .bad { color: var(--danger); }
+
+    .lower { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 12px 14px; border-bottom: 1px solid rgba(255,255,255,0.06); text-align: left; white-space: nowrap; }
+    th { color: var(--muted); font-size: 11px; text-transform: uppercase; }
+    td:last-child, th:last-child { white-space: normal; }
+    .buy { color: var(--sol-a); font-weight: 850; }
+    .sell { color: var(--danger); font-weight: 850; }
+    .config-grid { display: grid; gap: 10px; padding: 14px; }
+    .config-item { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.06); color: var(--muted); font-size: 13px; }
+    .config-item strong { color: var(--ink); text-align: right; }
+    .empty { padding: 24px; color: var(--muted); }
+
+    @media (max-width: 1060px) {
+      .shell { grid-template-columns: 1fr; }
+      aside { position: static; height: auto; }
+      .nav { display: none; }
+      .hero, .lower { grid-template-columns: 1fr; }
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      main { padding: 14px; }
+      .topbar { align-items: flex-start; flex-direction: column; }
+      .toolbar { justify-content: flex-start; }
+      .metrics { grid-template-columns: 1fr; }
+      .chart-wrap { height: 240px; }
+      th:nth-child(4), td:nth-child(4), th:nth-child(5), td:nth-child(5) { display: none; }
+    }
   </style>
 </head>
 <body>
-  <header>
-    <h1>{{ settings.symbol }} Paper Trader</h1>
-    <div class="toolbar">
-      <button class="primary" onclick="post('/api/start')">Start</button>
-      <button onclick="post('/api/pause')">Pause</button>
-      <button class="danger" onclick="post('/api/emergency-stop')">Stop</button>
-    </div>
-  </header>
-  <main>
-    <section class="grid">
-      <div class="card"><div class="label">Status</div><div class="value status">{{ state.status }}</div></div>
-      <div class="card"><div class="label">Equity</div><div class="value">${{ "%.2f"|format(equity) }}</div></div>
-      <div class="card"><div class="label">Cash</div><div class="value">${{ "%.2f"|format(state.cash_usd) }}</div></div>
-      <div class="card"><div class="label">Last Price</div><div class="value">{% if state.last_price %}${{ "%.2f"|format(state.last_price) }}{% else %}Waiting{% endif %}</div></div>
-      <div class="card"><div class="label">Base Position</div><div class="value">{{ "%.8f"|format(state.base_amount) }}</div></div>
-      <div class="card"><div class="label">Today PnL</div><div class="value">${{ "%.2f"|format(today_pnl) }}</div></div>
-      <div class="card"><div class="label">Trades Today</div><div class="value">{{ today_trades }} / {{ settings.max_trades_per_day }}</div></div>
-      <div class="card"><div class="label">Last Signal</div><div class="value">{{ state.last_signal }}</div></div>
-    </section>
-    <section class="wide">
-      <table>
-        <thead><tr><th>Time</th><th>Side</th><th>Price</th><th>Amount</th><th>Fee</th><th>Reason</th></tr></thead>
-        <tbody>
-          {% for trade in trades %}
-          <tr>
-            <td>{{ trade.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
-            <td class="{{ trade.side }}">{{ trade.side }}</td>
-            <td>${{ "%.2f"|format(trade.price) }}</td>
-            <td>{{ "%.8f"|format(trade.amount) }}</td>
-            <td>${{ "%.2f"|format(trade.fee_usd) }}</td>
-            <td>{{ trade.reason }}</td>
-          </tr>
-          {% else %}
-          <tr><td colspan="6">No trades yet.</td></tr>
-          {% endfor %}
-        </tbody>
-      </table>
-    </section>
-  </main>
+  <div class="shell">
+    <aside>
+      <div class="brand">
+        <div class="mark" aria-hidden="true"></div>
+        <div>
+          <strong>Solana Agent</strong>
+          <span>Paper trading console</span>
+        </div>
+      </div>
+      <nav class="nav" aria-label="Dashboard">
+        <a class="active" href="#overview"><span class="dot"></span>Overview</a>
+        <a href="#risk"><span class="dot"></span>Risk Guard</a>
+        <a href="#trades"><span class="dot"></span>Trade Ledger</a>
+      </nav>
+      <div class="risk-box" id="risk">
+        <h2>Risk Guard</h2>
+        <div class="risk-row"><span>Mode</span><strong>{{ settings.trading_mode }}</strong></div>
+        <div class="risk-row"><span>Max Position</span><strong>${{ "%.2f"|format(settings.max_position_usd) }}</strong></div>
+        <div class="risk-row"><span>Daily Loss</span><strong>${{ "%.2f"|format(settings.max_daily_loss_usd) }}</strong></div>
+        <div class="risk-row"><span>Trade Cap</span><strong>{{ settings.max_trades_per_day }}</strong></div>
+      </div>
+    </aside>
+
+    <main id="overview">
+      <div class="topbar">
+        <div>
+          <h1>{{ settings.symbol }} Agent Dashboard</h1>
+          <div class="pair-pill"><span class="dot"></span><span id="exchange">{{ settings.exchange_id }}</span><span id="updated">Waiting for market data</span></div>
+        </div>
+        <div class="toolbar">
+          <button class="primary" onclick="post('/api/start')" title="Start paper trading">Start</button>
+          <button onclick="post('/api/pause')" title="Pause paper trading">Pause</button>
+          <button onclick="post('/api/tick')" title="Force one paper-trading tick">Tick</button>
+          <button class="danger" onclick="post('/api/emergency-stop')" title="Emergency stop">Stop</button>
+        </div>
+      </div>
+
+      <section class="metrics">
+        <div class="metric"><div class="label">Agent Status</div><div class="value" id="status">{{ state.status }}</div><div class="delta" id="signal">Signal: {{ state.last_signal }}</div></div>
+        <div class="metric"><div class="label">Total Equity</div><div class="value" id="equity">${{ "%.2f"|format(equity) }}</div><div class="delta" id="return">Return tracking live</div></div>
+        <div class="metric"><div class="label">Last Price</div><div class="value" id="price">{% if state.last_price %}${{ "%.2f"|format(state.last_price) }}{% else %}Waiting{% endif %}</div><div class="delta">{{ settings.symbol }}</div></div>
+        <div class="metric"><div class="label">Today PnL</div><div class="value" id="pnl">${{ "%.2f"|format(today_pnl) }}</div><div class="delta" id="tradeCount">{{ today_trades }} / {{ settings.max_trades_per_day }} trades</div></div>
+      </section>
+
+      <section class="hero">
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Market Stream</h2>
+            <span class="badge" id="streamBadge">Live</span>
+          </div>
+          <div class="chart-wrap"><canvas id="priceChart"></canvas></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Portfolio Mix</h2>
+            <span class="badge" id="modeBadge">{{ state.status }}</span>
+          </div>
+          <div class="chart-wrap"><canvas id="portfolioChart"></canvas></div>
+        </div>
+      </section>
+
+      <section class="lower">
+        <div class="panel" id="trades">
+          <div class="panel-head">
+            <h2>Trade Ledger</h2>
+            <span class="badge" id="ledgerCount">{{ today_trades }} today</span>
+          </div>
+          <table>
+            <thead><tr><th>Time</th><th>Side</th><th>Price</th><th>Amount</th><th>Fee</th><th>Reason</th></tr></thead>
+            <tbody id="tradesBody">
+              {% for trade in trades %}
+              <tr>
+                <td>{{ trade.created_at.strftime("%H:%M:%S") }}</td>
+                <td class="{{ trade.side }}">{{ trade.side }}</td>
+                <td>${{ "%.2f"|format(trade.price) }}</td>
+                <td>{{ "%.8f"|format(trade.amount) }}</td>
+                <td>${{ "%.2f"|format(trade.fee_usd) }}</td>
+                <td>{{ trade.reason }}</td>
+              </tr>
+              {% else %}
+              <tr><td colspan="6" class="empty">No trades yet.</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2>Strategy Config</h2>
+            <span class="badge">Paper</span>
+          </div>
+          <div class="config-grid" id="configGrid"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
   <script>
+    const fmtUsd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+    const fmtNum = new Intl.NumberFormat('en-US', { maximumFractionDigits: 8 });
+    const shortTime = value => value ? new Date(value).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Waiting';
+    const priceCanvas = document.getElementById('priceChart');
+    const portfolioCanvas = document.getElementById('portfolioChart');
+
+    function resizeCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, width: rect.width, height: rect.height };
+    }
+
+    function drawPriceChart(points) {
+      const { ctx, width, height } = resizeCanvas(priceCanvas);
+      ctx.clearRect(0, 0, width, height);
+      ctx.fillStyle = 'rgba(255,255,255,0.025)';
+      ctx.fillRect(0, 0, width, height);
+      if (!points.length) {
+        ctx.fillStyle = '#8da69d';
+        ctx.font = '14px Inter, sans-serif';
+        ctx.fillText('Waiting for SOL market ticks', 18, 34);
+        return;
+      }
+      const pad = 26;
+      const values = points.map(p => p.price);
+      const min = Math.min(...values);
+      const max = Math.max(...values);
+      const span = max - min || 1;
+      ctx.strokeStyle = 'rgba(141,166,157,0.22)';
+      ctx.lineWidth = 1;
+      for (let i = 0; i < 5; i += 1) {
+        const y = pad + ((height - pad * 2) / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(pad, y);
+        ctx.lineTo(width - pad, y);
+        ctx.stroke();
+      }
+      const gradient = ctx.createLinearGradient(0, pad, 0, height - pad);
+      gradient.addColorStop(0, 'rgba(20,241,149,0.36)');
+      gradient.addColorStop(1, 'rgba(153,69,255,0.02)');
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        const x = pad + ((width - pad * 2) * index) / Math.max(1, points.length - 1);
+        const y = height - pad - ((point.price - min) / span) * (height - pad * 2);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineTo(width - pad, height - pad);
+      ctx.lineTo(pad, height - pad);
+      ctx.closePath();
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      ctx.beginPath();
+      points.forEach((point, index) => {
+        const x = pad + ((width - pad * 2) * index) / Math.max(1, points.length - 1);
+        const y = height - pad - ((point.price - min) / span) * (height - pad * 2);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = '#14f195';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#8da69d';
+      ctx.font = '12px Inter, sans-serif';
+      ctx.fillText(fmtUsd.format(max), pad, 16);
+      ctx.fillText(fmtUsd.format(min), pad, height - 8);
+    }
+
+    function drawPortfolioChart(cash, position) {
+      const { ctx, width, height } = resizeCanvas(portfolioCanvas);
+      ctx.clearRect(0, 0, width, height);
+      const total = Math.max(1, cash + position);
+      const cx = width / 2;
+      const cy = height / 2;
+      const radius = Math.min(width, height) * 0.32;
+      let start = -Math.PI / 2;
+      [
+        { value: cash, color: '#14f195', label: 'Cash' },
+        { value: position, color: '#9945ff', label: 'Position' }
+      ].forEach(slice => {
+        const angle = (slice.value / total) * Math.PI * 2;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, radius, start, start + angle);
+        ctx.closePath();
+        ctx.fillStyle = slice.color;
+        ctx.fill();
+        start += angle;
+      });
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius * 0.62, 0, Math.PI * 2);
+      ctx.fillStyle = '#101f1b';
+      ctx.fill();
+      ctx.fillStyle = '#effff9';
+      ctx.font = '800 22px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(fmtUsd.format(total), cx, cy - 2);
+      ctx.fillStyle = '#8da69d';
+      ctx.font = '12px Inter, sans-serif';
+      ctx.fillText('allocated', cx, cy + 18);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#14f195';
+      ctx.fillRect(18, height - 48, 10, 10);
+      ctx.fillStyle = '#8da69d';
+      ctx.fillText(`Cash ${fmtUsd.format(cash)}`, 36, height - 39);
+      ctx.fillStyle = '#9945ff';
+      ctx.fillRect(18, height - 26, 10, 10);
+      ctx.fillStyle = '#8da69d';
+      ctx.fillText(`Position ${fmtUsd.format(position)}`, 36, height - 17);
+    }
+
+    function setBadge(el, status) {
+      el.textContent = status;
+      el.className = `badge ${status}`;
+    }
+
+    function renderTrades(trades) {
+      const body = document.getElementById('tradesBody');
+      if (!trades.length) {
+        body.innerHTML = '<tr><td colspan="6" class="empty">No trades yet.</td></tr>';
+        return;
+      }
+      body.innerHTML = trades.slice(0, 25).map(trade => `
+        <tr>
+          <td>${shortTime(trade.time)}</td>
+          <td class="${trade.side}">${trade.side}</td>
+          <td>${fmtUsd.format(trade.price)}</td>
+          <td>${fmtNum.format(trade.amount)}</td>
+          <td>${fmtUsd.format(trade.fee_usd)}</td>
+          <td>${trade.reason}</td>
+        </tr>
+      `).join('');
+    }
+
+    function renderConfig(settings) {
+      const rows = [
+        ['Exchange', settings.exchange_id],
+        ['Poll Cadence', `${settings.poll_seconds}s`],
+        ['Lookback', `${settings.strategy_lookback} ticks`],
+        ['Buy Band', `${settings.buy_deviation_bps} bps`],
+        ['Sell Band', `${settings.sell_deviation_bps} bps`],
+        ['Fee Model', `${settings.fee_bps} bps`],
+        ['Slippage Model', `${settings.slippage_bps} bps`],
+        ['Max Position', fmtUsd.format(settings.max_position_usd)]
+      ];
+      document.getElementById('configGrid').innerHTML = rows.map(([label, value]) => `
+        <div class="config-item"><span>${label}</span><strong>${value}</strong></div>
+      `).join('');
+    }
+
+    async function refresh() {
+      const res = await fetch('/api/dashboard');
+      const data = await res.json();
+      const state = data.state;
+      document.getElementById('status').textContent = state.status;
+      document.getElementById('signal').textContent = `Signal: ${state.last_signal}`;
+      document.getElementById('equity').textContent = fmtUsd.format(state.equity_usd);
+      document.getElementById('return').textContent = `${state.return_pct.toFixed(2)}% since start`;
+      document.getElementById('return').className = `delta ${state.return_pct >= 0 ? 'good' : 'bad'}`;
+      document.getElementById('price').textContent = state.last_price ? fmtUsd.format(state.last_price) : 'Waiting';
+      document.getElementById('pnl').textContent = fmtUsd.format(state.today_pnl_usd);
+      document.getElementById('pnl').className = `value ${state.today_pnl_usd >= 0 ? 'good' : 'bad'}`;
+      document.getElementById('tradeCount').textContent = `${state.today_trades} / ${data.settings.max_trades_per_day} trades`;
+      document.getElementById('ledgerCount').textContent = `${state.today_trades} today`;
+      document.getElementById('updated').textContent = `Updated ${shortTime(state.updated_at)}`;
+      setBadge(document.getElementById('modeBadge'), state.status);
+      drawPriceChart(data.prices);
+      drawPortfolioChart(state.cash_usd, state.position_value_usd);
+      renderTrades(data.trades);
+      renderConfig(data.settings);
+    }
+
     async function post(path) {
       await fetch(path, { method: 'POST' });
-      window.location.reload();
+      await refresh();
     }
-    setTimeout(() => window.location.reload(), 30000);
+
+    window.addEventListener('resize', refresh);
+    refresh();
+    setInterval(refresh, 15000);
   </script>
 </body>
 </html>

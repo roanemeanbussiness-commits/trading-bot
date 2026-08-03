@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_db, init_db
-from app.models import BotState, Trade
+from app.models import BotState, PricePoint, Trade
 from app.trader import get_or_create_state, today_realized_pnl, today_trade_count
 from app.worker import TradingWorker
 
@@ -41,8 +41,8 @@ def dashboard(request: Request, db: Session = Depends(get_db)):
             "state": state,
             "trades": trades,
             "equity": equity,
-            "today_pnl": today_realized_pnl(db),
-            "today_trades": today_trade_count(db),
+            "today_pnl": today_realized_pnl(db, settings.symbol),
+            "today_trades": today_trade_count(db, settings.symbol),
         },
     )
 
@@ -58,10 +58,79 @@ def status(db: Session = Depends(get_db)):
         "cash_usd": state.cash_usd,
         "base_amount": state.base_amount,
         "equity_usd": equity,
-        "today_pnl_usd": today_realized_pnl(db),
-        "today_trades": today_trade_count(db),
+        "today_pnl_usd": today_realized_pnl(db, settings.symbol),
+        "today_trades": today_trade_count(db, settings.symbol),
         "last_signal": state.last_signal,
         "updated_at": state.updated_at,
+    }
+
+
+@app.get("/api/dashboard")
+def dashboard_data(db: Session = Depends(get_db)):
+    state = get_or_create_state(db, settings)
+    trades = db.scalars(
+        select(Trade)
+        .where(Trade.symbol == settings.symbol)
+        .order_by(Trade.created_at.desc())
+        .limit(50)
+    ).all()
+    prices = db.scalars(
+        select(PricePoint)
+        .where(PricePoint.symbol == settings.symbol)
+        .order_by(PricePoint.created_at.desc())
+        .limit(80)
+    ).all()
+    equity = state.cash_usd + (state.base_amount * (state.last_price or 0))
+    start_equity = settings.starting_cash_usd
+    daily_pnl = today_realized_pnl(db, settings.symbol)
+    position_value = state.base_amount * (state.last_price or 0)
+
+    return {
+        "settings": {
+            "exchange_id": settings.exchange_id,
+            "symbol": settings.symbol,
+            "max_position_usd": settings.max_position_usd,
+            "max_daily_loss_usd": settings.max_daily_loss_usd,
+            "max_trades_per_day": settings.max_trades_per_day,
+            "poll_seconds": settings.poll_seconds,
+            "fee_bps": settings.fee_bps,
+            "slippage_bps": settings.slippage_bps,
+            "strategy_lookback": settings.strategy_lookback,
+            "buy_deviation_bps": settings.buy_deviation_bps,
+            "sell_deviation_bps": settings.sell_deviation_bps,
+        },
+        "state": {
+            "status": state.status,
+            "last_price": state.last_price,
+            "cash_usd": state.cash_usd,
+            "base_amount": state.base_amount,
+            "avg_entry_price": state.avg_entry_price,
+            "position_value_usd": position_value,
+            "equity_usd": equity,
+            "return_pct": ((equity - start_equity) / start_equity) * 100 if start_equity else 0,
+            "today_pnl_usd": daily_pnl,
+            "today_trades": today_trade_count(db, settings.symbol),
+            "last_signal": state.last_signal,
+            "updated_at": state.updated_at.isoformat(),
+        },
+        "prices": [
+            {"time": point.created_at.isoformat(), "price": point.price}
+            for point in reversed(prices)
+        ],
+        "trades": [
+            {
+                "time": trade.created_at.isoformat(),
+                "symbol": trade.symbol,
+                "side": trade.side,
+                "price": trade.price,
+                "amount": trade.amount,
+                "notional_usd": trade.notional_usd,
+                "fee_usd": trade.fee_usd,
+                "realized_pnl_usd": trade.realized_pnl_usd,
+                "reason": trade.reason,
+            }
+            for trade in trades
+        ],
     }
 
 

@@ -20,14 +20,20 @@ def get_or_create_state(db: Session, settings: Settings) -> BotState:
     return state
 
 
-def today_trade_count(db: Session) -> int:
+def today_trade_count(db: Session, symbol: str | None = None) -> int:
     start = datetime.combine(datetime.utcnow().date(), time.min)
-    return db.scalar(select(func.count()).select_from(Trade).where(Trade.created_at >= start)) or 0
+    query = select(func.count()).select_from(Trade).where(Trade.created_at >= start)
+    if symbol:
+        query = query.where(Trade.symbol == symbol)
+    return db.scalar(query) or 0
 
 
-def today_realized_pnl(db: Session) -> float:
+def today_realized_pnl(db: Session, symbol: str | None = None) -> float:
     start = datetime.combine(datetime.utcnow().date(), time.min)
-    return db.scalar(select(func.coalesce(func.sum(Trade.realized_pnl_usd), 0.0)).where(Trade.created_at >= start)) or 0.0
+    query = select(func.coalesce(func.sum(Trade.realized_pnl_usd), 0.0)).where(Trade.created_at >= start)
+    if symbol:
+        query = query.where(Trade.symbol == symbol)
+    return db.scalar(query) or 0.0
 
 
 def recent_prices(db: Session, symbol: str, limit: int) -> list[float]:
@@ -80,11 +86,11 @@ def apply_tick(db: Session, settings: Settings, price: float, decision: Strategy
 
     if state.status != "running":
         return state
-    if today_realized_pnl(db) <= -settings.max_daily_loss_usd:
+    if today_realized_pnl(db, settings.symbol) <= -settings.max_daily_loss_usd:
         state.status = "paused"
         state.last_signal = "risk_pause"
         return state
-    if today_trade_count(db) >= settings.max_trades_per_day:
+    if today_trade_count(db, settings.symbol) >= settings.max_trades_per_day:
         state.last_signal = "trade_limit"
         return state
 

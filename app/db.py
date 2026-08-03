@@ -1,4 +1,5 @@
 from sqlalchemy import create_engine
+from sqlalchemy import inspect, text
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from app.config import get_settings
@@ -18,6 +19,11 @@ def init_db() -> None:
     from app import models
 
     Base.metadata.create_all(bind=engine)
+    if settings.database_url.startswith("sqlite"):
+        with engine.begin() as conn:
+            columns = {column["name"] for column in inspect(conn).get_columns("bot_state")}
+            if "avg_entry_price" not in columns:
+                conn.execute(text("ALTER TABLE bot_state ADD COLUMN avg_entry_price FLOAT DEFAULT 0.0 NOT NULL"))
 
 
 def get_db():
