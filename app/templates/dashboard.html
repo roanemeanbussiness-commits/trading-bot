@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ settings.app_name }}</title>
+  <style>
+    :root { color-scheme: light; --ink:#162026; --muted:#5b6770; --line:#d9e0e5; --bg:#f5f7f8; --panel:#fff; --green:#087f5b; --red:#c92a2a; --blue:#1864ab; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Inter, ui-sans-serif, system-ui, Segoe UI, Arial, sans-serif; background: var(--bg); color: var(--ink); }
+    header { display:flex; align-items:center; justify-content:space-between; padding:18px 24px; border-bottom:1px solid var(--line); background:var(--panel); }
+    h1 { margin:0; font-size:20px; letter-spacing:0; }
+    main { max-width:1100px; margin:0 auto; padding:24px; }
+    .toolbar { display:flex; gap:10px; flex-wrap:wrap; }
+    button { border:1px solid var(--line); background:#fff; border-radius:6px; padding:9px 12px; cursor:pointer; font-weight:650; }
+    button.primary { background:var(--blue); color:white; border-color:var(--blue); }
+    button.danger { background:var(--red); color:white; border-color:var(--red); }
+    .grid { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:12px; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; min-height:96px; }
+    .label { color:var(--muted); font-size:12px; text-transform:uppercase; font-weight:750; }
+    .value { margin-top:8px; font-size:24px; font-weight:760; overflow-wrap:anywhere; }
+    .wide { margin-top:16px; background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; }
+    table { width:100%; border-collapse:collapse; font-size:14px; }
+    th, td { padding:12px; border-bottom:1px solid var(--line); text-align:left; }
+    th { color:var(--muted); font-size:12px; text-transform:uppercase; }
+    .status { color:var(--blue); }
+    .buy { color:var(--green); font-weight:700; }
+    .sell { color:var(--red); font-weight:700; }
+    @media (max-width: 800px) { header { align-items:flex-start; flex-direction:column; gap:12px; } .grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { main { padding:14px; } .grid { grid-template-columns:1fr; } th:nth-child(5), td:nth-child(5) { display:none; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>{{ settings.symbol }} Paper Trader</h1>
+    <div class="toolbar">
+      <button class="primary" onclick="post('/api/start')">Start</button>
+      <button onclick="post('/api/pause')">Pause</button>
+      <button class="danger" onclick="post('/api/emergency-stop')">Stop</button>
+    </div>
+  </header>
+  <main>
+    <section class="grid">
+      <div class="card"><div class="label">Status</div><div class="value status">{{ state.status }}</div></div>
+      <div class="card"><div class="label">Equity</div><div class="value">${{ "%.2f"|format(equity) }}</div></div>
+      <div class="card"><div class="label">Cash</div><div class="value">${{ "%.2f"|format(state.cash_usd) }}</div></div>
+      <div class="card"><div class="label">Last Price</div><div class="value">{% if state.last_price %}${{ "%.2f"|format(state.last_price) }}{% else %}Waiting{% endif %}</div></div>
+      <div class="card"><div class="label">Base Position</div><div class="value">{{ "%.8f"|format(state.base_amount) }}</div></div>
+      <div class="card"><div class="label">Today PnL</div><div class="value">${{ "%.2f"|format(today_pnl) }}</div></div>
+      <div class="card"><div class="label">Trades Today</div><div class="value">{{ today_trades }} / {{ settings.max_trades_per_day }}</div></div>
+      <div class="card"><div class="label">Last Signal</div><div class="value">{{ state.last_signal }}</div></div>
+    </section>
+    <section class="wide">
+      <table>
+        <thead><tr><th>Time</th><th>Side</th><th>Price</th><th>Amount</th><th>Fee</th><th>Reason</th></tr></thead>
+        <tbody>
+          {% for trade in trades %}
+          <tr>
+            <td>{{ trade.created_at.strftime("%Y-%m-%d %H:%M:%S") }}</td>
+            <td class="{{ trade.side }}">{{ trade.side }}</td>
+            <td>${{ "%.2f"|format(trade.price) }}</td>
+            <td>{{ "%.8f"|format(trade.amount) }}</td>
+            <td>${{ "%.2f"|format(trade.fee_usd) }}</td>
+            <td>{{ trade.reason }}</td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6">No trades yet.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <script>
+    async function post(path) {
+      await fetch(path, { method: 'POST' });
+      window.location.reload();
+    }
+    setTimeout(() => window.location.reload(), 30000);
+  </script>
+</body>
+</html>
