@@ -11,11 +11,11 @@ primary_region = 'ams'
 
 [env]
   EXCHANGE_ID = 'coinbase'
-  SYMBOL = 'BTC/USD'
+  SYMBOL = 'SOL/USD'
   TRADING_MODE = 'paper'
 
 [http_service]
-  internal_port = 8080
+  internal_port = 8000
   force_https = true
   auto_stop_machines = 'off'
   auto_start_machines = true
